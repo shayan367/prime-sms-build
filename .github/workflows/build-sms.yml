@@ -1,0 +1,40 @@
+
+name: Build Prime SMS Sender
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract source
+        run: |
+          mkdir build-context
+          tar -xzf prime-sms-source.tar.gz -C build-context
+
+      - name: Build Docker image
+        run: |
+          cd build-context
+          docker build \
+            --platform linux/amd64 \
+            -f build/docker/Dockerfile-mytelegram-sms-sender \
+            -t prime-sms:latest \
+            source
+
+      - name: Save Docker image
+        run: docker save prime-sms:latest -o prime-sms.tar
+
+      - name: Upload image artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: prime-sms-image
+          path: prime-sms.tar
+          retention-days: 7
